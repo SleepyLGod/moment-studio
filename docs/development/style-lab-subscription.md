@@ -2,6 +2,14 @@
 
 In the private site, open **Style Lab**, choose original photos, describe the edit, and click **Generate**. A completed image appears in the comparison and in the library. **Save style** keeps the prompt, composition setting and optional reference as a reusable recipe; choose the saved Style after selecting another photo. A generation uses a web-compatible photo preview and produces an additional JPEG at the dimensions chosen by OpenAI. The existing Cloudflare editing jobs remain readable as history. Style Lab submits only to the OpenAI subscription route.
 
+## Recipes and sample images
+
+Add a built-in recipe to `src/recipes.js` with a stable ID, name, group and prompt. It can be saved and used on private photos without a sample image. Preserve historical prompt aliases so previously saved recipes continue to match. Optional demo pairs live in `src/samples.js`. Register the exact source, recipe ID and asset, add its provenance next to the file, then run `npm run test:samples`. Changing the prompt, composition flag or reference invalidates a static preview.
+
+A large imported photo with known upright dimensions gets a separate edit preview on Generate. The browser decodes the original, renders a JPEG up to 1600 pixels on the long edge and limits it to 2 MiB. The 768-pixel library thumbnail stays in place. Output dimensions are independent.
+
+If a result is unknown, use **Dismiss attempt** before deliberately generating again. Dismissal blocks a late result from being attached and cannot recall work already sent to the model. Under **Settings → Temporary files**, scan for up to 25 unused previews, edit inputs and renders older than seven days. Removal requires confirmation and rechecks references, including Trash and open jobs. No automatic cleanup runs.
+
 ## Delivery and data boundaries
 
 1. The owner submits an explicit photo/recipe request to `POST /api/jobs`. The Site freezes the source and recipe and stores one durable job per photo. Up to four originals can be submitted together.

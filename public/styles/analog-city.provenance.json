@@ -1,0 +1,10 @@
+{
+  "asset": "analog-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "c971448da0104428af357b9aa355678df3c05273c371d768129d8120c3a3e9e6",
+  "canonical_style_description": "Render as a scanned 35 mm ISO 400 color negative. Soft midday light, muted mint and pale cyan tones, creamy sunlit whites, lifted warm blacks, restrained saturation and fine visible organic grain. Retain natural textures with gently rolled highlights. A quiet analog travel photograph, no film frame, leaks or text.",
+  "prompt": "Render as a scanned 35 mm ISO 400 color negative. Soft midday light, muted mint and pale cyan tones, creamy sunlit whites, lifted warm blacks, restrained saturation and fine visible organic grain. Retain natural textures with gently rolled highlights. A quiet analog travel photograph, no film frame, leaks or text. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

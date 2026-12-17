@@ -31,7 +31,7 @@ jobs:
           cp dist-demo/index.html pages/
           cp dist-demo/assets/*.js dist-demo/assets/*.css pages/assets/
           cp dist-demo/photos/{*.jpg,fjord-demo.png,credits.json} pages/photos/
-          cp dist-demo/styles/*.png pages/styles/
+          cp dist-demo/styles/*.{png,webp} pages/styles/
           cp dist-demo/fonts/{SleetMono-Regular.ttf,SleetMono-LICENSE.txt} pages/fonts/
           cp dist-demo/legal/*.txt pages/legal/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

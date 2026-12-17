@@ -1,0 +1,10 @@
+{
+  "asset": "cinematic-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "6f238df71b464fa40a468e62c986daaba460a1c281a1c360778489dff4d24a13",
+  "canonical_style_description": "Transform this photo into a photorealistic cinematic still. Preserve framing, camera perspective, identities, subject positions and geometry. Where sky is visible, sculpt rolling clouds into deep layers. Break strong side-backlight through them in volumetric shafts, visibly illuminating parts of the scene. Give shadows cool depth and highlights warm, controlled brilliance. Keep natural textures and believable reflections. Avoid HDR halos, excessive saturation or invented objects.",
+  "prompt": "Transform this photo into a photorealistic cinematic still. Preserve framing, camera perspective, identities, subject positions and geometry. Where sky is visible, sculpt rolling clouds into deep layers. Break strong side-backlight through them in volumetric shafts, visibly illuminating parts of the scene. Give shadows cool depth and highlights warm, controlled brilliance. Keep natural textures and believable reflections. Avoid HDR halos, excessive saturation or invented objects. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

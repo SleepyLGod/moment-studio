@@ -1,0 +1,10 @@
+{
+  "asset": "poster-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "df3d213faeddcee55b5e4744fd702bb9ab5283952ba5159023732ef1e5a2c248",
+  "canonical_style_description": "Reinterpret the scene as a vintage screen-printed travel poster. Simplify forms into bold angular silhouettes and large flat layers of ink in deep petrol, vermilion, warm cream and faded turquoise. Use subtle paper grain and graphic shadows. Keep landmarks recognizable, edge-to-edge artwork without text, border or logos.",
+  "prompt": "Reinterpret the scene as a vintage screen-printed travel poster. Simplify forms into bold angular silhouettes and large flat layers of ink in deep petrol, vermilion, warm cream and faded turquoise. Use subtle paper grain and graphic shadows. Keep landmarks recognizable, edge-to-edge artwork without text, border or logos. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

@@ -1,0 +1,10 @@
+{
+  "asset": "miniature-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "48e2ddbf28e2e05d9da81bdfeba5ff6c017d99e70154f950f6a3b20dbda8a666",
+  "canonical_style_description": "Turn the same composition into a meticulously crafted architectural scale model photographed through a tilt-shift macro lens. Tiny painted details, matte molded surfaces, crisp central focus, shallow depth of field toward the near and far edges and soft studio light. Make everything feel convincingly miniature without adding a tabletop or changing the viewpoint.",
+  "prompt": "Turn the same composition into a meticulously crafted architectural scale model photographed through a tilt-shift macro lens. Tiny painted details, matte molded surfaces, crisp central focus, shallow depth of field toward the near and far edges and soft studio light. Make everything feel convincingly miniature without adding a tabletop or changing the viewpoint. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

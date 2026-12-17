@@ -5,7 +5,8 @@ import {environment} from './support.mjs';
 import {handleApi} from '../server/api.ts';
 import {createCloudLibrary} from '../src/services/cloud.js';
 import {SEED_PHOTOS} from '../src/data.js';
-import {makeSampleDerivative,LAB_RECIPES} from '../src/recipes.js';
+import {makeSampleDerivative} from '../src/samples.js';
+import {LAB_RECIPES} from '../src/recipes.js';
 
 const owner={userId:'owner-a',email:'owner@example.test'};
 const jpg=readFileSync(new URL('../public/photos/1060.jpg',import.meta.url));
@@ -26,7 +27,7 @@ function connect(t){
 }
 test('a saved sample can receive a JPEG tone and retain its original generated PNG',async t=>{
   const {client}=connect(t);await client.load();
-  const generated=makeSampleDerivative(SEED_PHOTOS[0],LAB_RECIPES[0],crypto.randomUUID(),'2026-11-03');
+  const generated=makeSampleDerivative(SEED_PHOTOS[0],LAB_RECIPES.find(r=>r.id==='paper'),crypto.randomUUID(),'2026-11-03');
   const saved=await client.savePhoto(generated);
   const toned=await client.savePhoto({...saved,renderedSrc:jpegData,style:'film'});
   assert.equal(toned.style,'film');assert.equal(toned.generationSrc,saved.generationSrc);assert.notEqual(toned.renderedSrc,saved.renderedSrc);

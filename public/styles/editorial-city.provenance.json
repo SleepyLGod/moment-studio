@@ -1,0 +1,10 @@
+{
+  "asset": "editorial-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "c5dcb76e98cc4ef2a640d63206c6def5bd1df7cda99881a3e135e77356d5454a",
+  "canonical_style_description": "Reimagine the photograph as a luxury editorial travel feature. Sophisticated restrained palette of limestone, charcoal and muted dusty rose. Sculptural directional light, finely defined textures, crisp clean lines and rich matte contrast. Refined large-format photography, no typography, masthead, layout elements or border.",
+  "prompt": "Reimagine the photograph as a luxury editorial travel feature. Sophisticated restrained palette of limestone, charcoal and muted dusty rose. Sculptural directional light, finely defined textures, crisp clean lines and rich matte contrast. Refined large-format photography, no typography, masthead, layout elements or border. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

@@ -1,33 +1,49 @@
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
-import {STYLE_RECIPES, LAB_RECIPES, sampleFor, makeSampleDerivative, recipeSignature} from '../src/recipes.js';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {LAB_RECIPES,recipeSignature} from '../src/recipes.js';
+import {samples,sampleFor,makeSampleDerivative,sampleCover} from '../src/samples.js';
 
-const photo={id:'1015',src:'/photos/fjord-demo.png',name:'原片',kind:'photo',style:'original'};
-for(const recipe of STYLE_RECIPES) {
-  for(const src of ['/photos/fjord-demo.png','/photos/1067.jpg','/photos/1060.jpg']) {
-    const result=sampleFor({...photo,src},recipe);
-    assert.ok(result);
-    assert.ok(existsSync(new URL('../public'+result,import.meta.url)));
-    assert.ok(existsSync(new URL('../public'+result.replace('.png','.provenance.json'),import.meta.url)));
+const read=src=>readFileSync(new URL('../public'+src,import.meta.url));
+const hash=src=>createHash('sha256').update(read(src)).digest('hex');
+const ids=new Map(LAB_RECIPES.map(recipe=>[recipe.id,recipe]));
+assert.equal(ids.size,LAB_RECIPES.length);
+let count=0;
+for(const [src,row] of samples){
+  const photo={id:'source',src,name:'Source',kind:'photo'};
+  for(const [id,path] of Object.entries(row)){
+    const recipe=ids.get(id);
+    assert.ok(recipe,id);
+    assert.ok(read(sampleCover(recipe)).length);
+    const provenance=JSON.parse(read(path.replace(/\.[^.]+$/,'.provenance.json')));
+    assert.equal(provenance.original_source_path??provenance.source_path??provenance.referenced_image_paths?.[0],'public'+src);
+    assert.equal(provenance.asset_path??provenance.accepted_output_path??'public/styles/'+provenance.asset,'public'+path);
+    assert.equal(recipeSignature({...recipe,prompt:provenance.canonical_style_description??provenance.canonical_recipe??provenance.prompt.match(/Primary request: (.+)/)[1]}),recipeSignature(recipe));
+    assert.ok(read(path).length);
+    if(provenance.assetSha256)assert.equal(hash(path),provenance.assetSha256);
+    if(provenance.sourceSha256)assert.equal(hash(src),provenance.sourceSha256);
+    assert.equal(sampleFor(photo,recipe),path);
+    assert.equal(sampleFor({...photo,src:'data:image/jpeg;base64,upload'},recipe),null);
+    for(const change of [{prompt:recipe.prompt+' more stars'},{preserve:false},{reference:{src:'ref'}}]){
+      assert.equal(sampleFor(photo,{...recipe,...change}),null);
+    }
+    const snapshot=JSON.stringify(photo);
+    const derived=makeSampleDerivative(photo,recipe,'new-id','2026-11-02');
+    assert.equal(JSON.stringify(photo),snapshot);
+    assert.equal(derived.parentPhotoId,photo.id);
+    assert.equal(derived.src,photo.src);
+    assert.equal(derived.generationSrc,path);
+    assert.equal(derived.renderedSrc,path);
+    assert.equal(derived.generationSource,'pregenerated-demo');
+    assert.equal(sampleFor(derived,recipe),null);
+    count++;
   }
-  assert.equal(sampleFor({...photo,src:'data:image/jpeg;base64,upload'},recipe),null);
-  assert.equal(sampleFor(photo,{...recipe,prompt:recipe.prompt+' 更多星星'}),null);
-  assert.equal(sampleFor(photo,{...recipe,preserve:false}),null);
-  assert.equal(sampleFor(photo,{...recipe,reference:{src:'data:image/png;base64,reference'}}),null);
 }
-for(let i=0;i<LAB_RECIPES.length;i++){
-  assert.equal(recipeSignature(LAB_RECIPES[i]),recipeSignature(STYLE_RECIPES[i]));
-  assert.equal(sampleFor(photo,LAB_RECIPES[i]),sampleFor(photo,STYLE_RECIPES[i]));
+for(const id of ['paper','clay','comic'])for(const src of ['/photos/1067.jpg','/photos/1060.jpg','/photos/fjord-demo.png']){
+  assert.ok(sampleFor({src},ids.get(id)));
 }
-const before=JSON.stringify(photo),recipe=STYLE_RECIPES[0];
-const output=makeSampleDerivative(photo,recipe,'new-id','2026-11-02');
-assert.equal(JSON.stringify(photo),before);
-assert.equal(output.parentPhotoId,photo.id);
-assert.equal(output.src,photo.src);
-assert.equal(output.generationSrc,output.renderedSrc);
-assert.notEqual(output.id,photo.id);
-assert.equal(output.generationSource,'pregenerated-demo');
-assert.equal(output.recipeSignature,recipeSignature(recipe));
-assert.equal(sampleFor(output,recipe),null);
-assert.throws(()=>makeSampleDerivative(photo,{...recipe,prompt:'other'},'invalid','today'));
-console.log('PASS: 9 assets/provenance; exact recipe eligibility; custom input exclusion; immutable originals.');
+const custom={id:'test',prompt:'No bundled preview',preserve:true};
+assert.equal(sampleCover(custom),null);
+assert.throws(()=>makeSampleDerivative({src:'/photos/1067.jpg'},custom,'new-id','2026-11-02'));
+assert.equal(sampleFor({src:'/photos/1060.jpg'},ids.get('cinematic')),null);
+console.log('PASS:',count,'verified samples for',ids.size,'recipes');

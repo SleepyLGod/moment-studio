@@ -6,7 +6,8 @@ import {CollageView, Library, PhotoPicker} from './views';
 import {categoryLabel, freshState, assetUrl} from './data';
 import {DeletePhotosDialog, SettingsDialog, readGridSize, writeGridSize} from './gallery-dialogs';
 import {StyleLab} from './StyleLab';
-import {makeSampleDerivative, recipeSignature, sampleFor} from './recipes';
+import {makeSampleDerivative,sampleFor} from './samples';
+import {recipeSignature} from './recipes';
 import {persistState, readSavedState} from './storage';
 import {renderStyle} from './imaging';
 import {changePhotoScope,mergePhotos} from './services/operations';
@@ -158,7 +159,7 @@ export default function App({mode="demo"}) {
   const liveStyle = Boolean(client?.canGenerate());
   const labPhotos = liveStyle
     ? chosen.filter(photo => (photo.kind || 'photo') === 'photo')
-    : chosen.length ? chosen : ['1015','1067','1060'].map(id=>photos.find(p=>p.id===id)).filter(Boolean);
+    : chosen.length ? chosen : ['1067','1015','1060'].map(id=>photos.find(p=>p.id===id)).filter(Boolean);
   const liveStylePicker = pickerNext === 'lab' && liveStyle;
   useEffect(()=>{if(tab!=='trash')return;let live=true;setSelected(new Set());setSelecting(false);setTrashError('');
     (cloud?client.trashPage():Promise.resolve({items:stateRef.current.photos.filter(p=>p.trashedAt),nextCursor:null})).then(page=>{if(live){setTrashPhotos(page.items);setTrashCursor(page.nextCursor);}}).catch(error=>{if(live)setTrashError(error.message);});return ()=>{live=false;};},[tab,client,cloud]);

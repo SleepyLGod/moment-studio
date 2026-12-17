@@ -1,0 +1,10 @@
+{
+  "asset": "documentary-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "d41b1566dc9eaae247eb33ca92ff3fd66d1b1a12ef7f3d82f6197385684a3356",
+  "canonical_style_description": "Create a timeless black-and-white documentary photograph on silver gelatin paper. Pure monochrome, luminous whites, rich inky shadows with textured midtones. Emphasize geometry and depth through directional light, tactile grain and restrained local contrast. Preserve the original scene exactly, without sepia or added elements.",
+  "prompt": "Create a timeless black-and-white documentary photograph on silver gelatin paper. Pure monochrome, luminous whites, rich inky shadows with textured midtones. Emphasize geometry and depth through directional light, tactile grain and restrained local contrast. Preserve the original scene exactly, without sepia or added elements. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

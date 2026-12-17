@@ -1,0 +1,10 @@
+{
+  "asset": "blue-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "fdbac3f257cda0eb627b753d1376b9b7f8223a5ec85d9898acb044ee99e93bba",
+  "canonical_style_description": "Recreate the same scene twenty minutes after sunset. Deep cobalt ambient light and a subtle pink horizon contrast with small amber practical lights in existing windows and streets. Preserve fine shadow detail, believable reflections and the still atmosphere of a long exposure. No daylight, sci-fi neon or new structures.",
+  "prompt": "Recreate the same scene twenty minutes after sunset. Deep cobalt ambient light and a subtle pink horizon contrast with small amber practical lights in existing windows and streets. Preserve fine shadow detail, believable reflections and the still atmosphere of a long exposure. No daylight, sci-fi neon or new structures. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

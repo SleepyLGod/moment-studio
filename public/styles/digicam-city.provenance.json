@@ -1,0 +1,10 @@
+{
+  "asset": "digicam-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "cb1d5a2b9a5725bcd8bfcacc906b74dbc1fec8aa862264b78a825bdc0758fa96",
+  "canonical_style_description": "Give this photograph the candid look of a 2003 compact digital camera. Punchy direct light, electric cyan blues, hard clipped whites, crushed shadows, slight edge sharpening, subtle purple fringing and authentic small-sensor chroma noise. Use direct flash only on close subjects. Keep it photographic, without borders, dates, stamps or text.",
+  "prompt": "Give this photograph the candid look of a 2003 compact digital camera. Punchy direct light, electric cyan blues, hard clipped whites, crushed shadows, slight edge sharpening, subtle purple fringing and authentic small-sensor chroma noise. Use direct flash only on close subjects. Keep it photographic, without borders, dates, stamps or text. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

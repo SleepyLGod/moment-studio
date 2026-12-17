@@ -1,0 +1,10 @@
+{
+  "asset": "golden-city.webp",
+  "usage": "Pre-generated demonstration only",
+  "generation_tool": "built-in image_gen",
+  "original_source_path": "public/photos/1067.jpg",
+  "sourceSha256": "477c3915d130a726c98dfae661e80a95a91d1affef24bfd6293e8aa68696a039",
+  "assetSha256": "2e869e804ad12bac80ce395a80b7891c825439fe9319f7bba25bc59534f0afb0",
+  "canonical_style_description": "Relight the photograph in the last warm minutes before sunset. Low honey-colored light grazes edges and surfaces, casting long, soft shadows. Add peach haze in the distance, a gentle apricot sky where present, luminous warm reflections and delicate detail in the shade. Photographic realism, no dramatic storm clouds or artificial flares.",
+  "prompt": "Relight the photograph in the last warm minutes before sunset. Low honey-colored light grazes edges and surfaces, casting long, soft shadows. Add peach haze in the distance, a gentle apricot sky where present, luminous warm reflections and delicate detail in the shade. Photographic realism, no dramatic storm clouds or artificial flares. Edit the supplied Chicago photo. Preserve the exact skyline, shoreline, landmark towers, viewpoint, horizon, framing and positions. Output a single full-bleed 9:7 landscape image, no labels or text."
+}

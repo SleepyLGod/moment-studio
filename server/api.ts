@@ -1,3 +1,4 @@
+import {samplePaths} from '../src/samples.js';
 import {freshState,CATEGORIES} from '../src/data.js';
 import {ApiError,fail,json,identifier,body,boundedBytes,privateHeaders as headers} from './http.ts';
 import {handleJobs,runInternalJobs} from './jobs.ts';
@@ -35,7 +36,7 @@ export async function authorize(env:GalleryEnv,user:Identity|null){
 }
 async function validateSource(env:GalleryEnv,user:string,src:unknown){
   if(typeof src!=='string')fail(400,'An image source is required.');
-  if(/^\/photos\/(?:\d+\.jpg|fjord-demo\.png)$/.test(src)||/^\/styles\/(?:paper|clay|comic)-(?:fjord|city|coffee)\.png$/.test(src))return;
+  if(/^\/photos\/(?:\d+\.jpg|fjord-demo\.png)$/.test(src)||samplePaths.has(src))return;
   const match=/^\/api\/files\/([a-zA-Z0-9_-]{1,100})$/.exec(src);
   if(!match)fail(400,'Use an uploaded image or a bundled sample.');
   const row=await fileRow(env,user,match[1]);if(!row||row.status!=='ready')fail(400,'Image upload is not complete.');
