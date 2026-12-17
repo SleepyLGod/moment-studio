@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {CalendarDays, Check, ChevronDown, Columns3, Download, Folder, Grid2X2, Grid3X3, Info, Loader2, PanelsTopLeft, RefreshCw, Shuffle, SlidersHorizontal, Sparkles, X} from 'lucide-react';
 import {Button, PhotoCard, SelectionDock} from './components';
-import {CATEGORIES, categoryLabel, photoCount, photoSrc} from './data';
+import {CATEGORIES, categoryLabel, photoCount, thumbnailSrc} from './data';
 import {collageInputs} from './services/operations';
 import {downloadFile, renderCollage} from './imaging';
 import {monthTitle,photoDay} from './services/organization';
@@ -44,14 +44,14 @@ export function Library({photos,albums,tab,setTab,selected,selecting,setSelectin
     </>:collectionTab?<>
       {collectionError?<div className="empty-state" role="status"><p>{collectionError}</p><Button onClick={onRefreshCollections}>Try again</Button></div>:collectionLoading?<div className="collection-loading" role="status"><Loader2 size={21} className="spinning"/><span>Loading…</span></div>:tab==='months'?<>
         <div className="month-grid">{months.map(row=>{const cover=photos.find(photo=>photo.id===row.coverId);return <button className="month-card" key={row.month} onClick={()=>onMonth(row.month)} aria-label={'Open '+monthTitle(row.month)}>
-          <div className="month-cover">{cover?<img src={photoSrc(cover)} alt=""/>:<CalendarDays size={30}/>}<span>{row.month.slice(5)}</span></div>
+          <div className="month-cover">{cover?<img loading="lazy" src={thumbnailSrc(cover)} alt=""/>:<CalendarDays size={30}/>}<span>{row.month.slice(5)}</span></div>
           <div className="album-caption"><h2>{monthTitle(row.month)}</h2><span>{row.count}</span></div>
         </button>;})}</div>
         {hasMoreMonths&&<div className="pagination"><Button disabled={loading} onClick={onMoreMonths}>More months</Button></div>}
         {!months.length&&<div className="empty-state"><CalendarDays size={30}/><h2>No photos yet</h2></div>}
       </>:<>
         <div className="album-grid recent-grid">{recent.groups.map(group=>{const members=group.photoIds.map(id=>photos.find(photo=>photo.id===id)).filter(Boolean);return <button key={group.id} className="album-card" onClick={()=>onOpenGroup(group)} aria-label={'Open group '+group.title+' '+group.day}>
-          <div className="album-cover">{members.slice(0,3).map((photo,index)=><img key={photo.id} className={'cover-'+index} src={photoSrc(photo)} alt=""/>)}</div>
+          <div className="album-cover">{members.slice(0,3).map((photo,index)=><img key={photo.id} className={'cover-'+index} src={thumbnailSrc(photo)} alt=""/>)}</div>
           <div className="album-caption"><h2>{group.title}</h2><span>{group.photoIds.length}</span></div><div className="group-meta"><time>{group.day}</time><span>{group.basis==='ai-tags'?'AI tags':'Date'}</span></div>
         </button>;})}</div>
         {!recent.groups.length&&<div className="empty-state"><Sparkles size={30}/><h2>No groups yet</h2><p>Photos from the last 30 days appear here.</p></div>}
@@ -59,7 +59,7 @@ export function Library({photos,albums,tab,setTab,selected,selecting,setSelectin
     </>:<div className="album-grid">{albums.map(a=>{
       const items=a.photoIds.map(id=>photos.find(p=>p.id===id)).filter(Boolean);
       return <button key={a.id} className="album-card" onClick={()=>onOpenAlbum(a.id)}>
-        <div className="album-cover">{items.slice(0,3).map((p,i)=><img key={p.id} className={'cover-'+i} src={photoSrc(p)} alt={p.name}/>)}{!items.length&&<Folder size={28}/>}</div>
+        <div className="album-cover">{items.slice(0,3).map((p,i)=><img key={p.id} className={'cover-'+i} src={thumbnailSrc(p)} alt={p.name}/>)}{!items.length&&<Folder size={28}/>}</div>
         <div className="album-caption"><h2>{a.title||'Untitled album'}</h2><span>{photoCount(a.photoIds.length)}</span></div>
       </button>;
     })}</div>}
@@ -73,7 +73,7 @@ export function PhotoPicker({photos,onClose,onConfirm,initial=[],limit}) {
   function toggle(id){setSelected(current=>{const next=new Set(current);next.has(id)?next.delete(id):next.add(id);return next;});}
   return <div className="picker-content">
     <p className="muted small" role="status">{selected.size} selected{limit?' · Up to '+limit+' photos per edit':''}</p>
-    <div className="picker-grid">{photos.map(p=><button key={p.id} className={selected.has(p.id)?'chosen':''} aria-label={'Select '+p.name} aria-pressed={selected.has(p.id)} disabled={Boolean(limit&&selected.size>=limit&&!selected.has(p.id))} onClick={()=>toggle(p.id)}><img src={photoSrc(p)} alt={p.name}/><span>{selected.has(p.id)&&<Check size={15}/>}</span></button>)}</div>
+    <div className="picker-grid">{photos.map(p=><button key={p.id} className={selected.has(p.id)?'chosen':''} aria-label={'Select '+p.name} aria-pressed={selected.has(p.id)} disabled={Boolean(limit&&selected.size>=limit&&!selected.has(p.id))} onClick={()=>toggle(p.id)}><img loading="lazy" src={thumbnailSrc(p)} alt={p.name}/><span>{selected.has(p.id)&&<Check size={15}/>}</span></button>)}</div>
     <footer className="modal-footer"><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!selected.size||Boolean(limit&&selected.size>limit)} onClick={()=>onConfirm([...selected])}>Use {photoCount(selected.size)}</Button></footer>
   </div>;
 }

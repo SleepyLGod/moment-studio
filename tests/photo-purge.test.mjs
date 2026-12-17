@@ -144,3 +144,28 @@ test('a record write validated before a purge cannot add a dangling reference af
   assert.equal((await request(env,'/albums/late','PUT',{id:'late',title:'Late link',note:'',photoIds:['p']})).status,409);
   assert.equal(env.sql.prepare("SELECT count(*) AS n FROM albums WHERE id='late'").get().n,0);
 });
+
+test('temporary cleanup fences writes, rechecks references, and resumes failed storage deletes',async()=>{
+  const env=await setup('original','stale','fresh','trash','active','style','later');
+  env.sql.exec("UPDATE files SET purpose='rendered' WHERE id<>'original'");
+  env.sql.prepare("UPDATE files SET created_at=? WHERE id='fresh'").run(Date.now());
+  await photo(env,'photo',{src:src('original'),renderedSrc:src('trash')});
+  await trash(env,'photo');
+  await request(env,'/styles/s','PUT',{id:'s',prompt:'test',name:'Test',cover:src('style')});
+  env.sql.prepare("INSERT INTO jobs(id,owner_id,work_key,kind,photo_id,input,model_id,state,next_run_at,created_at,updated_at) VALUES ('j','owner','k','edit','photo',?,'model','unknown',0,0,0)").run(JSON.stringify({previewSrc:src('active')}));
+  const path='/storage/cleanup';
+  assert.equal((await request(env,path,'GET',undefined,null)).status,401);
+  const {ids}=await (await request(env,path)).json();
+  assert.deepEqual(ids,['later','stale']);
+  await photo(env,'another',{src:src('original'),renderedSrc:src('later')});
+  const remove=()=>request(env,path,'POST',{ids:[...ids,'original','trash','style','active','fresh'],confirmed:true});
+  const saved=env.BUCKET.delete;
+  env.BUCKET.delete=async()=>{throw new Error('offline');};
+  assert.equal((await remove()).status,503);
+  assert.equal((await photo(env,'other',{src:src('stale')})).status,400);
+  env.BUCKET.delete=saved;
+  assert.deepEqual(await (await remove()).json(),{removed:1});
+  assert.equal(env.objects.has(key('stale')),false);
+  assert.equal(env.objects.size,6);
+  assert.deepEqual(await (await remove()).json(),{removed:0});
+});

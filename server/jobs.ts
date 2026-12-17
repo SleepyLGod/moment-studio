@@ -24,6 +24,14 @@ export async function handleJobs(request:Request,env:GalleryEnv,user:Identity):P
   }
   if(request.method!=='POST')fail(405,'Use GET or POST.');
   const data=await body(request);
+  if(data.kind==='dismiss-edit'){
+    const id=identifier(data.jobId);
+    const changed=await env.DB.prepare(`UPDATE jobs SET state='cancelled',error_code='DISMISSED',updated_at=?
+      WHERE id=? AND owner_id=? AND kind='edit' AND state='unknown'`)
+      .bind(Date.now(),id,user.userId).run();
+    if(!changed.meta.changes)fail(409,'Only an unresolved edit can be dismissed. Refresh its status.');
+    return json({id,state:'cancelled'});
+  }
   if(data.kind==='retry-subscription-edit')return json({job:await retrySubscriptionDelivery(env,user.userId,data.jobId),connection:await eventConnection(env,user.userId,STYLE_EVENT)});
   if(data.kind==='edit')return createEditJobs(env,user,data);
   if(!env.NVIDIA_API_KEY||!env.MOMENT_EXECUTOR_KEY||env.MOMENT_BACKGROUND_ENABLED!=='true')fail(503,'Background analysis is not configured.');

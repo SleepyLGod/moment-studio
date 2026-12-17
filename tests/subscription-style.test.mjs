@@ -93,5 +93,35 @@ test('uncertain executions never rerun; an unaccepted webhook retries the same e
   assert.equal(failed.state,'unknown');assert.equal(read(await tool(env,'claim_style_edit',{jobId:job.id})).claimed,false);
   assert.equal((await api(env,'/jobs','POST',{...command,requestId:'different'})).status,409);
   assert.equal(env.sql.prepare('SELECT count(*) n FROM photos').get().n,1);
+  const dismiss={kind:'dismiss-edit',jobId:job.id};
+  assert.equal((await api(env,'/jobs','POST',dismiss,other)).status,403);
+  assert.equal((await api(env,'/jobs','POST',dismiss)).status,200);
+  assert.equal(events.length,2,'dismissal must not trigger another inference');
+  assert.equal((await tool(env,'finish_style_edit',{jobId:job.id,leaseToken:claim.leaseToken,jpegBase64:output.toString('base64'),sha256:sha(output)})).isError,true);
+  const next=await api(env,'/jobs','POST',{...command,requestId:'different'});
+  assert.equal(next.status,202);
+  const nextJob=(await next.json()).jobs[0];
+  assert.notEqual(nextJob.id,job.id);
+  assert.equal((await api(env,'/jobs','POST',{...dismiss,jobId:nextJob.id})).status,409);
  },event=>{events.push(event);return new Response(null,{status:events.length===1?413:200});});
+});
+
+test('high-resolution job input is owned, separate from the saved original and thumbnail',async()=>{
+  const env=await setup();
+  await callback(async()=>{
+    await rpc(env,'events/subscribe',params);
+    const id='input-first-edit-0',inputs=['/api/files/'+id];
+    assert.equal((await api(env,'/jobs','POST',{...command,inputs:['/api/files/input-original']})).status,400);
+    await api(env,'/uploads','POST',{id,name:'edit.jpg',purpose:'edit-input',mime:'image/jpeg',size:output.length});
+    await api(env,'/uploads/'+id+'/body','PUT',output);
+    await api(env,'/uploads/'+id+'/complete','POST',{});
+    const response=await api(env,'/jobs','POST',{...command,inputs});
+    assert.equal(response.status,202);
+    const job=(await response.json()).jobs[0];
+    const claim=await tool(env,'claim_style_edit',{jobId:job.id});
+    assert.deepEqual(Buffer.from(claim.content[1].data,'base64'),output);
+    const photo=JSON.parse(env.sql.prepare('SELECT data FROM photos').get().data);
+    assert.equal(photo.thumbnailSrc,'/api/files/input-preview');
+    assert.equal(photo.src,'/api/files/input-original');
+  });
 });

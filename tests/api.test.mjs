@@ -88,3 +88,12 @@ test('sample initialization is atomic and idempotent; stale writes cannot overwr
   const style={id:crypto.randomUUID(),name:'Data',prompt:'A metadata: inspired print',preserve:true};
   assert.equal((await request(env,'/styles/'+style.id,'PUT',style)).status,200);
 });
+
+test('conditional reads check access and never cache downloaded originals',async()=>{
+  const env=environment(),f=await file(env);
+  const first=await request(env,'/files/'+f.id);
+  const headers={'if-none-match':first.headers.get('etag')};
+  assert.equal((await request(env,'/files/'+f.id,'GET',undefined,null,headers)).status,401);
+  assert.equal((await request(env,'/files/'+f.id,'GET',undefined,owner,headers)).status,304);
+  assert.match((await request(env,'/files/'+f.id+'?download=1')).headers.get('cache-control'),/no-store/);
+});

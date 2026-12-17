@@ -65,7 +65,7 @@ export const purgeWriteFence = `
   NOT EXISTS (
     SELECT 1 FROM json_tree(?) AS field JOIN files
       ON field.atom='/api/files/'||files.id
-    WHERE files.owner_id=? AND files.status IN ('purging','purged')
+    WHERE files.owner_id=? AND files.status IN ('cleaning','purging','purged')
   )
   AND NOT EXISTS (
     SELECT 1 FROM json_tree(?) AS field JOIN photo_purges ON field.atom=photo_purges.photo_id
@@ -79,7 +79,7 @@ export const purgeWriteArgs = (raw:string, owner:string, table:string) => [raw,o
 
 /** Prevent stale uploads and duplicate result deliveries from restoring reserved bytes. */
 export async function putGalleryFile(env:GalleryEnv, owner:string, id:string, key:string, bytes:Uint8Array, mime:string) {
-  const isReserved = () => env.DB.prepare("SELECT 1 FROM files WHERE owner_id=? AND id=? AND status IN ('purging','purged')")
+  const isReserved = () => env.DB.prepare("SELECT 1 FROM files WHERE owner_id=? AND id=? AND status IN ('cleaning','purging','purged')")
     .bind(owner,id).first();
   if (await isReserved()) fail(410,'This file was permanently deleted.');
   const written = await env.BUCKET.put(key,bytes,{httpMetadata:{contentType:mime},onlyIf:{etagDoesNotMatch:'*'}});

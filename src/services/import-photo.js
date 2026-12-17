@@ -13,6 +13,26 @@ async function decode(blob,mime){
     catch{throw new Error('This HEIC could not be decoded. Try exporting it as JPG.');}
   }
 }
+// Render only for an explicit edit. Canvas strips GPS and other embedded metadata.
+export async function editPreview(original){
+  const bitmap=await decode(original,original.type);
+  const canvas=document.createElement('canvas');
+  try{
+    const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    for(const quality of [.91,.8,.68]){
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+      if(blob&&blob.size<=2*1024*1024)return blob;
+    }
+    throw new Error('Could not prepare a high-resolution preview.');
+  }finally{bitmap.close();canvas.width=canvas.height=1;}
+}
+
 /** Decode sequentially, preserve original bytes, persist only one upright JPEG preview. */
 export async function preparePhoto(file,{cloud=false}={}){
   if(!canChoosePhoto(file))throw new Error('Use HEIC, JPG, PNG or WebP files up to 12 MiB.');

@@ -35,3 +35,17 @@ test('retained album and derivative relationships stay editable but new trash re
  assert.equal((await call(env,'/albums/new','PUT',{id:'new',title:'New',note:'',photoIds:['p']})).status,400);
  assert.equal((await call(env,'/photos/new-result','PUT',{id:'new-result',name:'New',src:'/photos/1060.jpg',parentPhotoId:'p',kind:'generation'})).status,400);
 });
+
+test('100 photos can move together in both directions within the D1 bind limit',async()=>{
+  const env=environment(), ids=Array.from({length:100},(_,i)=>'p'+i);
+  for(const id of ids) await call(env,'/photos/'+id,'PUT',{id,name:id,src:'/photos/1060.jpg'});
+  const prepare=env.DB.prepare;
+  env.DB.prepare=query=>{
+    assert.ok((query.match(/\?/g)||[]).length<=100,'D1 accepts at most 100 bound parameters');
+    return prepare(query);
+  };
+  for(const action of ['trash','restore']){
+    assert.equal((await call(env,'/photos/'+action,'POST',{ids})).status,200);
+    assert.equal((await (await call(env,'/photos')).json()).total,action==='trash'?0:100);
+  }
+});

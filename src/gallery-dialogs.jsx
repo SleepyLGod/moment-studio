@@ -19,6 +19,31 @@ export function writeGridSize(size) {
   catch { /* The preference still applies for this visit. */ }
 }
 
+function StorageCleanup({client}) {
+  const [review,setReview]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
+  async function run(){
+    setBusy(true);
+    try{
+      if(review){
+        const result=await client.cleanup(review.ids);
+        setMessage(result.removed+' temporary files removed.');
+        setReview(null);
+      }else{
+        const result=await client.reviewCleanup();
+        setReview(result.ids.length?result:null);
+        setMessage(result.ids.length?result.ids.length+' unused files · '+(result.bytes/1048576).toFixed(2)+' MiB':'No unused files found.');
+      }
+    }catch(error){setMessage(error.message);setReview(null);}
+    finally{setBusy(false);}
+  }
+  return <details>
+    <summary>Temporary files</summary>
+    <p className="muted small">Unused previews and renders older than 7 days. Up to 25 per scan. Originals and Trash stay intact.</p>
+    <p role="status">{message}</p>
+    <Button disabled={busy} onClick={run}>{busy?'Working…':review?'Remove unused files':'Scan'}</Button>
+  </details>;
+}
+
 export function SettingsDialog({size,onSize,client,onClose}) {
   const [connection,setConnection] = useState(null);
   const [problem,setProblem] = useState(false);
@@ -53,6 +78,7 @@ export function SettingsDialog({size,onSize,client,onClose}) {
       <span>OpenAI cloud</span>
       <span role="status">{status}{expiry&&<small>Expires {expiry}</small>}</span>
     </div>
+    {client&&<StorageCleanup client={client}/>}
     <footer className="modal-footer"><Button onClick={onClose}>Done</Button></footer>
   </Modal>;
 }

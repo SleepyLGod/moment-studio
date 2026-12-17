@@ -70,6 +70,8 @@ export function createCloudLibrary(){
       cursor=photos.nextCursor;return {photos:[...photos.items,...extras],albums,savedStyles:await all('styles')};
     },
     settings:()=>request('/settings'),
+    reviewCleanup:()=>request('/storage/cleanup'),
+    cleanup:ids=>request('/storage/cleanup',{method:'POST',body:JSON.stringify({ids,confirmed:true})}),
     deletionImpact:id=>request('/photos/'+encodeURIComponent(id)+'/purge'),
     purgePhoto:(id,token)=>request('/photos/'+encodeURIComponent(id)+'/purge',{
       method:'POST',body:JSON.stringify({confirmed:true,token}),
@@ -80,8 +82,25 @@ export function createCloudLibrary(){
     canAnalyze:()=>analysisEnabled,
     canGenerate:()=>imageEditEnabled,
     editJobs:()=>request('/jobs?kind=edit'),
+    dismissEdit:jobId=>request('/jobs',{method:'POST',body:JSON.stringify({kind:'dismiss-edit',jobId})}),
     retryEdit:jobId=>request('/jobs',{method:'POST',body:JSON.stringify({kind:'retry-subscription-edit',jobId})}),
-    async generate(photoIds,recipe,requestId){const draft={...recipe};if(recipe.reference?.src)draft.reference={...recipe.reference,src:await materialize(recipe.reference.src,recipe.reference.name||'reference.jpg','reference')};return (await request('/jobs',{method:'POST',body:JSON.stringify({kind:'edit',provider:'openai-subscription',photoIds,recipe:draft,requestId,output:{mode:'native'}})})).jobs;},
+    async generate(photos,recipe,requestId){
+      const draft={...recipe},inputs=[];
+      if(recipe.reference?.src)draft.reference={...recipe.reference,src:await materialize(recipe.reference.src,recipe.reference.name||'reference.jpg','reference')};
+      for(const photo of photos){
+        const highRes=photo.src==='/photos/fjord-demo.png'||(photo.src.startsWith('/api/files/')&&
+          Math.max(photo.uprightWidth||0,photo.uprightHeight||0)>768);
+        if(!highRes){inputs.push(null);continue;}
+        const response=await fetch(photo.src);
+        if(!response.ok)throw new Error('Could not load the original for editing.');
+        const {editPreview}=await import('./import-photo.js');
+        const preview=await editPreview(await response.blob());
+        inputs.push(await upload(preview,'edit.jpg','edit-input','input-'+requestId+'-'+inputs.length));
+      }
+      const command={kind:'edit',provider:'openai-subscription',photoIds:photos.map(p=>p.id),inputs,
+        recipe:draft,requestId,output:{mode:'native'}};
+      return (await request('/jobs',{method:'POST',body:JSON.stringify(command)})).jobs;
+    },
     models:()=>request('/ai/models'),
     refreshModels:()=>request('/ai/models/refresh',{method:'POST',body:'{}'}),
     months:(category='all',next=null)=>request('/photos/months?category='+encodeURIComponent(category)+(next?'&cursor='+encodeURIComponent(next):'')),

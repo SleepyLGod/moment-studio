@@ -33,11 +33,19 @@ export async function createEditJobs(env:GalleryEnv,user:Identity,data:Record<st
   if(raw.reference&&(typeof raw.reference.src!=='string'||typeof raw.reference.name!=='string'||raw.reference.name.length>200))fail(400,'Invalid style reference.');
   const recipe={name:typeof raw.name==='string'?raw.name.trim().slice(0,40)||'Custom style':'Custom style',prompt:raw.prompt.trim(),preserve:raw.preserve,reference:raw.reference?{src:raw.reference.src,name:raw.reference.name}:null};
   const now=Date.now(),values:{id:string;workKey:string;input:Record<string,any>;previous:EditRow|null}[]=[];
-  for(const id of data.photoIds.map(identifier)){
+  if(data.inputs!==undefined&&(!subscription||!Array.isArray(data.inputs)||data.inputs.length!==data.photoIds.length))fail(400,'Invalid input list.');
+  for(const [index,id] of data.photoIds.map(identifier).entries()){
     const photo=await env.DB.prepare('SELECT data FROM photos WHERE id=? AND owner_id=? AND deleted_at IS NULL').bind(id,user.userId).first<{data:string}>();if(!photo)fail(404,'Photo not found.');
     const source=JSON.parse(photo.data);if((source.kind||'photo')!=='photo')fail(400,'Select original photos for image editing.');
     let output=null;try{if(!subscription)output=validateOutputSize(outputChoice.mode==='original'?(photoDimensions(source)||data.sourceSizes?.[id]):outputChoice);}catch(error){fail(400,error instanceof Error?error.message:'Invalid dimensions.');}
-    const input={outputChoice,output,originalSrc:source.src,previewSrc:source.thumbnailSrc||source.src,sourceName:source.name,originalMime:source.originalMime||null,thumbnailSrc:source.thumbnailSrc||null,recipe,recipeSignature:editSignature(recipe,outputChoice)};
+    const preview=data.inputs?.[index];
+    if(preview!=null){
+      const fileId='input-'+requestId+'-'+index;
+      if(preview!=='/api/files/'+fileId||!await env.DB.prepare(
+        "SELECT 1 FROM files WHERE id=? AND owner_id=? AND purpose='edit-input' AND status='ready' AND mime='image/jpeg' AND size<=2097152"
+      ).bind(fileId,user.userId).first())fail(400,'Invalid edit preview.');
+    }
+    const input={outputChoice,output,originalSrc:source.src,previewSrc:preview||source.thumbnailSrc||source.src,sourceName:source.name,originalMime:source.originalMime||null,thumbnailSrc:source.thumbnailSrc||null,recipe,recipeSignature:editSignature(recipe,outputChoice)};
     const workKey=(subscription?'subscription-edit|':'edit|')+requestId+'|'+id;
     const previous=await env.DB.prepare('SELECT * FROM jobs WHERE owner_id=? AND work_key=?').bind(user.userId,workKey).first<EditRow>();
     if(previous&&immutableEditInput(previous.input)!==JSON.stringify(input))fail(409,'This request ID already describes another edit.');
@@ -48,7 +56,9 @@ export async function createEditJobs(env:GalleryEnv,user:Identity,data:Record<st
   const keys=values.map(v=>v.workKey),sourcePairs=values.map(v=>[v.id,v.input.originalSrc]).flat();
   const conflict=`SELECT 1 FROM jobs WHERE owner_id=? AND kind='edit' AND model_id=? AND state IN ('queued','running','unknown') AND json_extract(input,'$.recipeSignature')=? AND work_key NOT IN (${keys.map(()=>'?').join(',')}) AND (${values.map(()=>"(photo_id=? AND json_extract(input,'$.originalSrc')=?)").join(' OR ')})`;
   const active=`(SELECT count(*) FROM photos WHERE owner_id=? AND deleted_at IS NULL AND id IN (${values.map(()=>'?').join(',')}))=?`;
-  const inserts=values.filter(v=>!v.previous).map(v=>env.DB.prepare(`INSERT OR IGNORE INTO jobs(id,owner_id,work_key,kind,photo_id,input,model_id,state,next_run_at,created_at,updated_at) SELECT ?,?,?,'edit',?,?,?,'queued',?,?,? WHERE NOT EXISTS (${conflict}) AND ${active}`).bind(crypto.randomUUID(),user.userId,v.workKey,v.id,JSON.stringify(v.input),model,now,now,now,user.userId,model,editSignature(recipe,outputChoice),...keys,...sourcePairs,user.userId,...values.map(v=>v.id),values.length));if(inserts.length)await env.DB.batch(inserts);
+  const inserts=values.filter(v=>!v.previous).map(v=>env.DB.prepare(`INSERT OR IGNORE INTO jobs(id,owner_id,work_key,kind,photo_id,input,model_id,state,next_run_at,created_at,updated_at) SELECT ?,?,?,'edit',?,?,?,'queued',?,?,? WHERE NOT EXISTS (${conflict}) AND ${active}
+    AND NOT EXISTS (SELECT 1 FROM json_tree(?) t JOIN files f ON t.atom='/api/files/'||f.id
+      WHERE f.owner_id=? AND f.status IN ('cleaning','purging','purged'))`).bind(crypto.randomUUID(),user.userId,v.workKey,v.id,JSON.stringify(v.input),model,now,now,now,user.userId,model,editSignature(recipe,outputChoice),...keys,...sourcePairs,user.userId,...values.map(v=>v.id),values.length,JSON.stringify(values.map(v=>v.input)),user.userId));if(inserts.length)await env.DB.batch(inserts);
   let rows=(await env.DB.prepare(`SELECT * FROM jobs WHERE owner_id=? AND work_key IN (${values.map(()=>'?').join(',')})`).bind(user.userId,...values.map(v=>v.workKey)).all<EditRow>()).results;
   if(rows.length!==values.length)fail(409,'An edit with this style is already pending for one of these photos.');
   if(rows.some(row=>immutableEditInput(row.input)!==JSON.stringify(values.find(v=>v.id===row.photo_id)!.input)))fail(409,'This request ID already describes another edit.');

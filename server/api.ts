@@ -7,6 +7,7 @@ import {timeline} from '../src/services/organization.js';
 import {photoMime} from '../src/services/photo-format.js';
 import {handlePhotoPurge,purgeWriteFence,purgeWriteArgs,putGalleryFile} from './photo-purge.ts';
 import {eventConnection,STYLE_EVENT} from './cloud-events.ts';
+import {cleanup} from './cleanup.ts';
 import {handleTrash} from './trash.ts';
 import {finishEditJob} from './edit-jobs.ts';
 import {handleCloudProof} from './cloud-proof.ts';
@@ -77,6 +78,7 @@ export async function handleApi(request:Request,env:GalleryEnv,identity:Identity
     if(!['GET','HEAD'].includes(method)){
       const origin=request.headers.get('origin');if(origin&&origin!==url.origin)fail(403,'Cross-origin writes are not allowed.');
     }
+    if(url.pathname==='/api/storage/cleanup')return await cleanup(request,env,user.userId);
     const modelResponse=await handleModels(request,env,user.userId);if(modelResponse)return modelResponse;
     const proofResponse=await handleCloudProof(request,env,user.userId);if(proofResponse)return proofResponse;
     const collectionResponse=await handleLibraryViews(request,env,user.userId);if(collectionResponse)return collectionResponse;
@@ -105,16 +107,17 @@ export async function handleApi(request:Request,env:GalleryEnv,identity:Identity
     if(path[0]==='uploads'&&path.length===1&&method==='POST'){
       const data=await body(request),id=identifier(data.id),size=Number(data.size),mime=String(data.mime),purpose=String(data.purpose||'original');
       if(!Number.isSafeInteger(size)||size<=0)fail(400,'Invalid file size.');if(size>MAX_FILE)fail(413,'Use files up to 12 MiB.');
-      if(!MIME.has(mime)||!['original','preview','rendered','reference','generation'].includes(purpose)||(mime==='image/heic'&&purpose!=='original'))fail(400,'Use JPG, PNG, WebP or a HEIC original.');
+      if(!MIME.has(mime)||!['original','preview','rendered','reference','generation','edit-input'].includes(purpose)||(mime==='image/heic'&&purpose!=='original'))fail(400,'Use JPG, PNG, WebP or a HEIC original.');
+      if(purpose==='edit-input'&&(mime!=='image/jpeg'||size>2*1024*1024))fail(400,'Use a JPEG preview up to 2 MiB.');
       if(typeof data.name!=='string'||!data.name.trim()||data.name.length>200)fail(400,'Invalid file name.');
       const existing=await fileRow(env,user.userId,id);
-      if(existing){if(['purging','purged'].includes(existing.status))fail(410,'This file was permanently deleted.');if(existing.size!==size||existing.mime!==mime||existing.purpose!==purpose||existing.name!==data.name)fail(409,'This upload ID already describes another file.');return json({upload:{id,status:existing.status}});}
+      if(existing){if(['cleaning','purging','purged'].includes(existing.status))fail(410,'This file was permanently deleted.');if(existing.size!==size||existing.mime!==mime||existing.purpose!==purpose||existing.name!==data.name)fail(409,'This upload ID already describes another file.');return json({upload:{id,status:existing.status}});}
       await env.DB.prepare('INSERT INTO files (id,owner_id,name,mime,size,object_key,purpose,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)').bind(id,user.userId,data.name,mime,size,`owners/${user.userId}/${id}`,purpose,'pending',Date.now()).run();
       return json({upload:{id,status:'pending'}});
     }
     if(path[0]==='uploads'&&path.length===3){
       const id=identifier(path[1]),row=await fileRow(env,user.userId,id);if(!row)fail(404,'Upload not found.');
-      if(['purging','purged'].includes(row.status))fail(410,'This file was permanently deleted.');
+      if(['cleaning','purging','purged'].includes(row.status))fail(410,'This file was permanently deleted.');
       if(path[2]==='body'&&method==='PUT'){
         if(row.status==='ready')return json({uploaded:true});
         const bytes=await boundedBytes(request.body,Math.min(row.size,MAX_FILE));
@@ -133,8 +136,14 @@ export async function handleApi(request:Request,env:GalleryEnv,identity:Identity
     }
     if(path[0]==='files'&&path.length===2&&['GET','HEAD'].includes(method)){
       const row=await fileRow(env,user.userId,identifier(path[1]));if(!row||row.status!=='ready')fail(404,'File not found.');
-      const object=await env.BUCKET.get(row.object_key);if(!object)fail(404,'File not found.');
-      return new Response(method==='HEAD'?null:object.body,{headers:{...headers,'content-type':row.mime,'content-length':String(row.size),'content-disposition':`${url.searchParams.has('download')?'attachment':'inline'}; filename*=UTF-8''${encodeURIComponent(row.name)}`}});
+      const inline=!url.searchParams.has('download');
+      const etag='"'+row.id+'"';
+      // File IDs are immutable. Authenticate and check readiness even on a cache hit.
+      const cache=inline?{'cache-control':'private, no-cache',etag}:headers;
+      if(inline&&request.headers.get('if-none-match')===etag)return new Response(null,{status:304,headers:cache});
+      const object=method==='HEAD'?await env.BUCKET.head(row.object_key):await env.BUCKET.get(row.object_key);
+      if(!object)fail(404,'File not found.');
+      return new Response('body' in object?object.body as ReadableStream:null,{headers:{...headers,...cache,'content-type':row.mime,'content-length':String(row.size),'content-disposition':`${url.searchParams.has('download')?'attachment':'inline'}; filename*=UTF-8''${encodeURIComponent(row.name)}`}});
     }
     const purge=await handlePhotoPurge(request,env,user.userId);if(purge)return purge;
     const trashed=await handleTrash(request,env,user);if(trashed)return trashed;

@@ -1,6 +1,6 @@
 import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
 import {ArrowDown, ArrowUp, Check, Download, ImagePlus, Loader2, FolderPlus, Tags, Settings, Trash2, Undo2, Upload, X} from 'lucide-react';
-import {CATEGORIES, categoryLabel, photoCount, UPLOAD_SAMPLES, photoSrc, styleFor, assetUrl} from './data';
+import {CATEGORIES, categoryLabel, photoCount, thumbnailSrc, UPLOAD_SAMPLES, photoSrc, styleFor, assetUrl} from './data';
 import {prepareSampleBatch} from './services/operations';
 import {exportAlbum} from './imaging';
 import {photoDay} from './services/organization';
@@ -38,7 +38,7 @@ export function Header({view,onView,onUpload,onSettings}) {
 export function PhotoCard({photo,selected,selecting,onToggle,onPreview}) {
   return <article className={'photo-card '+(selected?'selected ':'')+(selecting?'selecting':'')}>
     <button className="photo-image" aria-label={(selecting?'Toggle selection ':'Preview ')+photo.name} onClick={()=>selecting?onToggle(photo.id):onPreview(photo)}>
-      <img src={assetUrl(photo.renderedSrc||photo.thumbnailSrc||photo.src)} alt={photo.name} loading="lazy" draggable="false"/>
+      <img src={thumbnailSrc(photo)} alt={photo.name} loading="lazy" draggable="false"/>
     </button>
     <button className="photo-check" aria-label={(selected?'Deselect ':'Select ')+photo.name} aria-pressed={selected} onClick={()=>onToggle(photo.id)}>
       {selected && <Check size={16} aria-hidden="true"/>}
@@ -121,7 +121,7 @@ export function OrganizeDialog({photos,onClose,onSave,onAssign}) {
       <div className="suggestion-groups">{groups.map(g=><section key={g.id} className="suggestion-group">
         <input aria-label={'Album name '+categoryLabel(g.category)} className="group-name" value={g.title} maxLength={48} onChange={e=>setGroups(gs=>gs.map(item=>item.id===g.id?{...item,title:e.target.value}:item))}/>
         <span className="muted small">{photoCount(g.photoIds.length)}</span>
-        <div className="group-photos">{g.photoIds.map(id=>{const p=photos.find(photo=>photo.id===id);return <div key={id}><img src={photoSrc(p)} alt={p.name}/><select aria-label={'Group '+p.name} value={g.id} onChange={e=>movePhoto(id,e.target.value)}>{groups.map(target=><option key={target.id} value={target.id}>{target.title||'Untitled'}</option>)}</select></div>;})}</div>
+        <div className="group-photos">{g.photoIds.map(id=>{const p=photos.find(photo=>photo.id===id);return <div key={id}><img loading="lazy" src={thumbnailSrc(p)} alt={p.name}/><select aria-label={'Group '+p.name} value={g.id} onChange={e=>movePhoto(id,e.target.value)}>{groups.map(target=><option key={target.id} value={target.id}>{target.title||'Untitled'}</option>)}</select></div>;})}</div>
         {!g.photoIds.length&&<p className="empty-group">Empty group</p>}
       </section>)}</div>
       <footer className="modal-footer"><span className="muted small">{nonempty.length} albums</span><Button variant="primary" disabled={!nonempty.length||nonempty.some(g=>!g.title.trim())} onClick={async()=>{if(await onSave(nonempty))onClose();}}>Create albums</Button></footer>
@@ -172,7 +172,7 @@ export function AlbumDetail({album,photos,onClose,onUpdate,toast}) {
   return <Modal title={album.title||'Untitled album'} onClose={onClose} className="album-detail">
     <div className="album-tools"><span className="muted">{photoCount(ordered.length)}</span><div><button disabled={working||(editing&&!draft.title.trim())} className="text-button" onClick={async()=>{if(!editing)setEditing(true);else if(await update({...album,...draft}))setEditing(false);}}>{working?'Saving…':editing?'Save changes':'Edit'}</button><Button disabled={exporting||!ordered.length} icon={Download} onClick={async()=>{setExporting(true);try{await exportAlbum(album,ordered);toast('Download started');}catch(e){toast(e.message);}finally{setExporting(false);}}}>Export</Button></div></div>
     {editing?<div className="album-edit-fields"><label className="field">Album name<input value={draft.title} maxLength={48} onChange={e=>setDraft(d=>({...d,title:e.target.value}))}/></label><label className="field">Note<textarea value={draft.note} maxLength={400} onChange={e=>setDraft(d=>({...d,note:e.target.value}))}/></label></div>:album.note&&<p className="album-note">{album.note}</p>}
-    <div className={'album-story-grid '+(editing?'editing':'')}>{ordered.map((p,i)=><figure key={p.id}><img src={photoSrc(p)} alt={p.name}/>{editing&&<figcaption><span>{p.name}</span><div><IconButton icon={ArrowUp} label={'Move up '+p.name} disabled={working||!i} onClick={()=>move(p.id,-1)}/><IconButton icon={ArrowDown} label={'Move down '+p.name} disabled={working||i===ordered.length-1} onClick={()=>move(p.id,1)}/><IconButton icon={X} disabled={working} label={'Remove '+p.name+' from album'} onClick={()=>update({...album,photoIds:album.photoIds.filter(id=>id!==p.id)})}/></div></figcaption>}</figure>)}</div>
+    <div className={'album-story-grid '+(editing?'editing':'')}>{ordered.map((p,i)=><figure key={p.id}><img loading="lazy" src={thumbnailSrc(p)} alt={p.name}/>{editing&&<figcaption><span>{p.name}</span><div><IconButton icon={ArrowUp} label={'Move up '+p.name} disabled={working||!i} onClick={()=>move(p.id,-1)}/><IconButton icon={ArrowDown} label={'Move down '+p.name} disabled={working||i===ordered.length-1} onClick={()=>move(p.id,1)}/><IconButton icon={X} disabled={working} label={'Remove '+p.name+' from album'} onClick={()=>update({...album,photoIds:album.photoIds.filter(id=>id!==p.id)})}/></div></figcaption>}</figure>)}</div>
     {!ordered.length&&<p className="muted empty-group">No photos in this album.</p>}
   </Modal>;
 }

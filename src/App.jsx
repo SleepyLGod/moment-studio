@@ -131,9 +131,19 @@ export default function App({mode="demo"}) {
   });}
   function generateStyle(recipe,ids,output){return execute(async()=>{
     const key=JSON.stringify([ids,editSignature(recipe,output)]);if(!generationRequests.current.has(key))generationRequests.current.set(key,crypto.randomUUID());
-    const jobs=await client.generate(ids,recipe,generationRequests.current.get(key),output);
+    const jobs=await client.generate(ids.map(id=>stateRef.current.photos.find(photo=>photo.id===id)),recipe,generationRequests.current.get(key));
     generationRequests.current.delete(key);
     setEditJobs(current=>[...jobs,...current.filter(job=>!jobs.some(item=>item.id===job.id))]);setEditProblem('');toast(jobs.some(job=>job.delivery?.state==='failed')?'Delivery needs a retry':jobs.length===1?'Edit queued':jobs.length+' edits queued');return jobs;
+  });}
+  function dismissEdit(job){return execute(async()=>{
+    await client.dismissEdit(job.id);
+    for(const key of generationRequests.current.keys()){
+      const [ids,signature]=JSON.parse(key);
+      if(ids.includes(job.photoId)&&signature===job.recipeSignature)generationRequests.current.delete(key);
+    }
+    setEditJobs(current=>current.map(item=>item.id===job.id?{...item,state:'cancelled',errorCode:'DISMISSED'}:item));
+    toast('Dismissed. Generate again when ready.');
+    return true;
   });}
   function retryStyle(job){return execute(async()=>{
     const response=await client.retryEdit(job.id);
@@ -244,7 +254,7 @@ export default function App({mode="demo"}) {
         month={month} months={monthRows} onMonth={chooseMonth} hasMoreMonths={Boolean(monthCursor)} onMoreMonths={moreMonths}
         recent={recent} onOpenGroup={openRecentGroup} collectionLoading={collectionLoading} collectionError={collectionError} onRefreshCollections={()=>setCollectionRefresh(n=>n+1)} trashPhotos={trashPhotos} trashMore={Boolean(trashCursor)} onMoreTrash={moreTrash} onTrash={moveTrash} onRestore={restorePhotos} onDelete={cloud?()=>setDeletion(trashPhotos.filter(photo=>selected.has(photo.id))):undefined}/>}
       {view==='library'&&tab==='trash'&&trashError&&<p role="alert">{trashError}</p>}
-      {view==='lab'&&<StyleLab photos={labPhotos} isExample={!chosen.length} onChoose={()=>chooseForEditor('lab')} savedStyles={state.savedStyles||[]} onSaveStyle={saveStyle} onSaveResults={saveStyleResults} onApply={apply} onGenerate={client?.canGenerate()?generateStyle:undefined} onOpenEdit={openEditJob} onRetry={retryStyle} connection={styleConnection} editJobs={editJobs} editProblem={editProblem} busy={busy} toast={toast}/>}
+      {view==='lab'&&<StyleLab photos={labPhotos} isExample={!chosen.length} onChoose={()=>chooseForEditor('lab')} savedStyles={state.savedStyles||[]} onSaveStyle={saveStyle} onSaveResults={saveStyleResults} onApply={apply} onGenerate={client?.canGenerate()?generateStyle:undefined} onOpenEdit={openEditJob} onRetry={retryStyle} onDismiss={dismissEdit} connection={styleConnection} editJobs={editJobs} editProblem={editProblem} busy={busy} toast={toast}/>}
       {view==='collage'&&<CollageView photos={workPhotos} isExample={!chosen.length} onChoose={()=>chooseForEditor('collage')} onSave={saveCollage} toast={toast} busy={busy}/>}
     </main>
     {analysisJobs.length>0&&<div className="analysis-progress" role="status"><Loader2 size={15} className="spinning"/>{analysisProblem?'Could not refresh status. Retrying…':'Analyzing '+analysisJobs.length+' photos…'}{analysisProblem&&<button className="text-button" onClick={()=>location.reload()}>Reload</button>}</div>}
