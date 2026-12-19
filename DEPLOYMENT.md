@@ -37,6 +37,8 @@ npm run deploy:sites
 
 The command invokes the authenticated Codex CLI, syncs the latest pushed code into a separate private checkout, runs checks, and publishes through Sites. It exits with an error if the release cannot be confirmed. GitHub Pages still builds from the GitHub push.
 
+Each run uses a fresh system temporary directory. Only the private checkout needs a build. An already-current deployment skips installation and building. On macOS the launcher moves its own directory to Trash after the CLI exits, including on a reported failure. Trash still uses disk space until emptied. A cleanup warning reports the retained path without changing the deployment outcome. Other platforms and forced termination can leave temporary files behind. Development dependencies, `.sites/deploy.json` and other runs are outside the cleanup scope.
+
 From a Codex conversation, the equivalent is `$publish-moment-site` followed by the existing private Site URL.
 
 Sites applies SQL migrations during publication. Generate new ones with `npm run db:generate`, inspect them and commit the SQL plus Drizzle metadata. Treat applied migrations as immutable.

@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {lstatSync, mkdtempSync, readFileSync, realpathSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -35,7 +35,33 @@ function deploy() {
     throw new Error(`${configPath} must contain only siteUrl, an HTTPS chatgpt.site address.`);
   }
 
-  const scratch = mkdtempSync(join(tmpdir(), 'moment-sites-release-'));
+  const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'moment-sites-release-'));
+  const original = lstatSync(scratch);
+  try {
+    runRelease(site, scratch);
+  } finally {
+    trashRelease(scratch, original);
+  }
+}
+
+// Other deployments may be active in the same parent. Only clean this run.
+function trashRelease(scratch, original) {
+  try {
+    const current = lstatSync(scratch, {throwIfNoEntry:false});
+    if (!current) return;
+    if (!current.isDirectory() || current.dev !== original.dev || current.ino !== original.ino) {
+      throw new Error('The temporary directory changed.');
+    }
+    if (process.platform !== 'darwin') throw new Error('Automatic Trash requires macOS.');
+    const moved = spawnSync('/usr/bin/trash', [scratch], {stdio:'ignore'});
+    if (moved.error || moved.status !== 0) throw new Error('Could not move the directory to Trash.');
+  } catch (error) {
+    // A cleanup warning must never turn a confirmed deployment into a retry.
+    console.warn(`Release cleanup skipped. ${error.message} Check ${scratch}`);
+  }
+}
+
+function runRelease(site, scratch) {
   const schemaPath = join(scratch, 'result.schema.json');
   const resultPath = join(scratch, 'result.json');
   writeFileSync(schemaPath, JSON.stringify(schema));
@@ -43,8 +69,12 @@ function deploy() {
   const prompt = `$publish-moment-site ${site.origin}
 This is an explicit, noninteractive owner-private deployment. Read and follow the project skill at
 .agents/skills/publish-moment-site/SKILL.md. Use only this exact Site. If a prerequisite is missing,
-return failed. Use ${scratch} for separate disposable GitHub and private Sites checkouts, build
-artifacts and npm cache. Read the GitHub origin from the current checkout, but perform all fetch
+return failed. The CLI owns the temporary directory ${scratch} and will handle cleanup.
+Keep both disposable checkouts, the release archive, build outputs and any temporary npm cache
+inside that directory. Never move or clean it yourself. Install dependencies and build only in
+the private checkout, and only if publication is required. Explicitly use the npm cache at
+${join(scratch, 'npm-cache')} for installation. Do not create a second cache or build a review copy.
+Read the GitHub origin from the current checkout, but perform all fetch
 and build steps in the disposable checkouts. The current checkout is read-only for this operation.
 Use native authenticated Sites tools. Pass the credential only through the official helper's
 hidden stdin. Do not put credentials or private deployment configuration in GitHub or the result.
@@ -58,7 +88,10 @@ For failed, put a short explanation without credentials, private URLs or raw too
     '-c', 'sandbox_workspace_write.network_access=true',
     '--cd', root, '--add-dir', scratch, '--color', 'never',
     '--output-schema', schemaPath, '--output-last-message', resultPath, '-',
-  ], {input:prompt, stdio:['pipe','ignore','ignore']});
+  ], {
+    input:prompt, stdio:['pipe','ignore','ignore'],
+    env:{...process.env, npm_config_cache:join(scratch, 'npm-cache')},
+  });
   if (run.error?.code === 'ENOENT') throw new Error('Install the Codex CLI and sign in with ChatGPT first.');
   if (run.error || run.status !== 0) {
     throw new Error('Codex CLI could not complete the release. Check codex login status and that the Sites plugin is enabled.');
